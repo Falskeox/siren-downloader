@@ -1,11 +1,22 @@
 use anyhow::{anyhow, Context, Result};
-use reqwest::{get, Client};
+use reqwest::Client;
+use std::time::Duration;
+
+const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+// Client with a time limit, so a stalled request fails instead of hanging forever
+fn client(secs: u64) -> Result<Client> {
+    Ok(Client::builder()
+        .user_agent(UA)
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(secs))
+        .build()?)
+}
 use serde_json::Value;
 
 // 获取 Github 上的最新版本号
 pub async fn fetch_latest_version() -> Result<String> {
-    let client = Client::new();
-    let response = client
+    let response = client(10)?
         .get("https://api.github.com/repos/nuthx/siren-downloader/releases/latest")
         .header("User-Agent", "siren-downloader")
         .send()
@@ -25,7 +36,9 @@ pub async fn fetch_latest_version() -> Result<String> {
 
 // 从官网获取所有歌曲
 pub async fn fetch_all_songs() -> Result<Vec<Value>> {
-    let response = get("https://monster-siren.hypergryph.com/api/songs")
+    let response = client(30)?
+        .get("https://monster-siren.hypergryph.com/api/songs")
+        .send()
         .await?
         .json::<Value>()
         .await?;
@@ -44,11 +57,13 @@ pub async fn fetch_all_songs() -> Result<Vec<Value>> {
 
 // 从官网获取专辑详情
 pub async fn fetch_album_detail(album_id: String) -> Result<Value> {
-    let response = get(&format!(
-        "https://monster-siren.hypergryph.com/api/album/{}/detail",
-        album_id
-    ))
-    .await?
+    let response = client(20)?
+        .get(format!(
+            "https://monster-siren.hypergryph.com/api/album/{}/detail",
+            album_id
+        ))
+        .send()
+        .await?
     .json::<Value>()
     .await?;
 
@@ -60,11 +75,10 @@ pub async fn fetch_album_detail(album_id: String) -> Result<Value> {
 
 // 从官网获取歌曲详情
 pub async fn fetch_song_detail(song_id: &str) -> Result<Value> {
-    let response = get(&format!(
-        "https://monster-siren.hypergryph.com/api/song/{}",
-        song_id
-    ))
-    .await?
+    let response = client(20)?
+        .get(format!("https://monster-siren.hypergryph.com/api/song/{}", song_id))
+        .send()
+        .await?
     .json::<Value>()
     .await?;
 
@@ -76,13 +90,8 @@ pub async fn fetch_song_detail(song_id: &str) -> Result<Value> {
 
 // 从网易云获取专辑列表
 pub async fn fetch_ncm_albums() -> Result<Vec<Value>> {
-    let client = Client::new();
-    let response = client
+    let response = client(15)?
         .get("https://music.163.com/api/artist/albums/32540734?offset=0&limit=1000")
-        .header(
-            "User-Agent",
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-        )
         .header("Referer", "https://music.163.com/")
         .send()
         .await?
