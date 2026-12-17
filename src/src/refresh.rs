@@ -83,7 +83,12 @@ pub async fn refresh_music_data(app: &AppHandle) -> Result<Value> {
     }
 
     // 获取网易云的塞壬唱片的所有专辑信息
-    let ncm_albums = fetch_ncm_albums().await?;
+    // NetEase often blocks requests from outside China (code -460).
+    // Don't fail the whole refresh: fall back to the Siren website's own covers.
+    let ncm_albums = fetch_ncm_albums().await.unwrap_or_else(|e| {
+        println!("[API] NetEase unavailable, using Siren covers: {}", e);
+        Vec::new()
+    });
 
     // 预读匹配列表，并统一专辑名大小写后构建索引
     let match_list = load_album_match(app).await;

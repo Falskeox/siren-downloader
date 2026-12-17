@@ -61,9 +61,10 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
 
     // 检查网易云封面，必须存在，否则说明歌曲信息获取有误
     println!("[Download] 获取歌曲封面: {}", song.title);
-    let url = &song.cover_ncm;
+    // Prefer the NetEase cover; fall back to the Siren website's cover if NetEase was unavailable
+    let url = if song.cover_ncm.is_empty() { &song.cover_siren } else { &song.cover_ncm };
     if url.is_empty() {
-        bail!("NetEase cover is missing. Refresh the song list, or update the app if a new album was released");
+        bail!("No cover found for this album. Click Refresh song list and try again");
     }
 
     // 获取封面尺寸
@@ -117,6 +118,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
 
     // 根据配置格式化专辑文件夹名称
     let album_folder = match config.custom_album.as_str() {
+        _ if song.publish.is_empty() => song.album_title.clone(),
         "year" => {
             let year = song.publish.get(..4).unwrap_or("");
             format!("[{}] {}", year, song.album_title)
@@ -240,7 +242,9 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
         tag.set_album_artist("塞壬唱片-MSR");
         tag.set_disc(1);
         tag.set_track(song.track as u32);
-        tag.add_frame(Frame::text("TDRC", publish_date));
+        if !publish_date.is_empty() {
+            tag.add_frame(Frame::text("TDRC", publish_date));
+        }
         tag.set_genre("Arknights");
         tag.add_frame(Picture {
             mime_type: "image/jpeg".to_string(),
@@ -259,7 +263,9 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
         comments.set_album_artist(vec!["塞壬唱片-MSR".to_string()]);
         comments.set("DISCNUMBER", vec!["1"]);
         comments.set_track(song.track as u32);
-        comments.set("DATE", vec![publish_date]);
+        if !publish_date.is_empty() {
+            comments.set("DATE", vec![publish_date]);
+        }
         comments.set_genre(vec!["Arknights".to_string()]);
         tag.add_picture("image/jpeg", FlacPictureType::CoverFront, cover_data);
         tag.write_to_path(&song_path)
