@@ -28,7 +28,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
     // 检查下载路径
     let download_path = Path::new(&config.download_path);
     if download_path.as_os_str().is_empty() {
-        bail!("请先在设置中填写下载路径");
+        bail!("Set a download folder in Settings first");
     }
 
     // 检查 FFmpeg
@@ -43,7 +43,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
         .collect();
     let song_idx = *song_map
         .get(song_id)
-        .context("本地不存在该歌曲，请先更新歌曲列表")?;
+        .context("Song not found locally. Refresh the song list first")?;
     let song = songs[song_idx].clone();
 
     // 获取下载链接、歌词链接和扩展名
@@ -52,27 +52,27 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
     let lyric_url = song_detail["lyricUrl"].as_str().unwrap_or("");
     let source_url = song_detail["sourceUrl"]
         .as_str()
-        .context("获取下载连接失败")?;
+        .context("Failed to get download link")?;
     let mut format = source_url
         .rsplit('.')
         .next()
-        .expect("获取扩展名失败")
+        .expect("Failed to get file extension")
         .to_lowercase();
 
     // 检查网易云封面，必须存在，否则说明歌曲信息获取有误
     println!("[Download] 获取歌曲封面: {}", song.title);
     let url = &song.cover_ncm;
     if url.is_empty() {
-        bail!("网易云封面为空，请重新更新歌曲列表");
+        bail!("NetEase cover is missing. Refresh the song list, or update the app if a new album was released");
     }
 
     // 获取封面尺寸
     let cover_path = get_cover_path(app, &song.album_id, url).await?;
-    let file = File::open(&cover_path).context("打开封面文件失败")?;
+    let file = File::open(&cover_path).context("Failed to open cover file")?;
     let reader = ImageReader::new(BufReader::new(file))
         .with_guessed_format()
-        .context("解析封面格式失败")?;
-    let (width, height) = reader.into_dimensions().context("获取封面尺寸失败")?;
+        .context("Failed to read cover format")?;
+    let (width, height) = reader.into_dimensions().context("Failed to get cover size")?;
 
     // 分辨率大于 1500 则缩小，保存到当前封面目录
     let cover_data = if width > 1500 || height > 1500 {
@@ -83,27 +83,27 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
             .command(&ffmpeg_path)
             .args([
                 "-i",
-                cover_path.to_str().context("封面路径无效")?,
+                cover_path.to_str().context("Invalid cover path")?,
                 "-vf",
                 "scale=1500:1500:force_original_aspect_ratio=decrease",
                 "-q:v",
                 "3",
                 "-y",
-                resized_cover_path.to_str().context("缩放封面路径无效")?,
+                resized_cover_path.to_str().context("Invalid resized cover path")?,
                 "-loglevel",
                 "error",
             ])
             .output()
             .await
-            .context("封面缩放失败")?;
+            .context("Failed to resize cover")?;
         if !output.status.success() {
-            bail!("封面缩放失败: {}", String::from_utf8_lossy(&output.stderr));
+            bail!("Failed to resize cover: {}", String::from_utf8_lossy(&output.stderr));
         }
 
         // 读取缩放后的文件数据
         let data = async_fs::read(&resized_cover_path)
             .await
-            .context("读取缩放封面数据失败")?;
+            .context("Failed to read resized cover")?;
 
         // 删除缩放后的文件
         let _ = remove_file(&resized_cover_path);
@@ -112,7 +112,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
     } else {
         async_fs::read(&cover_path)
             .await
-            .context("读取封面数据失败")?
+            .context("Failed to read cover")?
     };
 
     // 根据配置格式化专辑文件夹名称
@@ -136,25 +136,25 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
 
     // 构建文件路径
     let folder_path = PathBuf::from(&config.download_path).join(fix_folder_name(&album_folder));
-    create_dir_all(&folder_path).context("无法创建下载目录")?;
+    create_dir_all(&folder_path).context("Cannot create download folder")?;
     let base_path = folder_path.join(fix_filename(&song.title));
 
     // 先创建空的歌曲文件
     println!("[Download] 开始下载歌曲: {}", song.title);
-    let response = get(source_url).await.context("下载歌曲文件失败")?;
+    let response = get(source_url).await.context("Failed to download song file")?;
     let total_size = response.content_length().unwrap_or(0);
     let file_path = base_path.with_extension(&format);
     let mut file = async_fs::File::create(&file_path)
         .await
-        .context("创建歌曲文件失败")?;
+        .context("Failed to create song file")?;
 
     // 分块写入歌曲数据
     let mut downloaded: u64 = 0;
     let mut last_progress: u32 = 0;
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.context("下载数据块失败")?;
-        file.write_all(&chunk).await.context("写入文件失败")?;
+        let chunk = chunk.context("Download interrupted")?;
+        file.write_all(&chunk).await.context("Failed to write file")?;
         downloaded += chunk.len() as u64;
 
         if total_size > 0 {
@@ -172,7 +172,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
         }
     }
 
-    file.flush().await.context("刷新文件缓冲失败")?;
+    file.flush().await.context("Failed to finish writing file")?;
 
     // 如果开启歌词下载，且存在歌词链接，则下载并保存为 LRC 文件
     if config.download_lyrics && !lyric_url.is_empty() {
@@ -181,12 +181,12 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
             base_path.with_extension("lrc"),
             get(lyric_url)
                 .await
-                .context("下载歌词文件失败")?
+                .context("Failed to download lyrics")?
                 .text()
                 .await
-                .context("解析歌词文本失败")?,
+                .context("Failed to read lyrics")?,
         )
-        .context("保存歌词文件失败")?;
+        .context("Failed to save lyrics")?;
     }
 
     // WAV 需要转换为 FLAC
@@ -200,7 +200,7 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
                 base_path
                     .with_extension("wav")
                     .to_str()
-                    .context("WAV 路径无效")?,
+                    .context("Invalid WAV path")?,
                 "-codec:a",
                 "flac",
                 "-level",
@@ -209,15 +209,15 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
                 base_path
                     .with_extension("flac")
                     .to_str()
-                    .context("FLAC 路径无效")?,
+                    .context("Invalid FLAC path")?,
                 "-loglevel",
                 "error",
             ])
             .output()
             .await
-            .context(format!("歌曲转换失败: {}", song.title))?;
+            .context(format!("Failed to convert song: {}", song.title))?;
         if !output.status.success() {
-            bail!("歌曲转换失败: {}", String::from_utf8_lossy(&output.stderr));
+            bail!("Failed to convert song: {}", String::from_utf8_lossy(&output.stderr));
         }
         format = "flac".to_string();
         if let Err(e) = remove_file(base_path.with_extension("wav")) {
@@ -249,9 +249,9 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
             data: cover_data,
         });
         tag.write_to_path(&song_path, Version::Id3v24)
-            .context(format!("写入元数据失败: {}", song.title))?;
+            .context(format!("Failed to write tags: {}", song.title))?;
     } else if format == "flac" {
-        let mut tag = FlacTag::read_from_path(&song_path).context("读取 FLAC 标签失败")?;
+        let mut tag = FlacTag::read_from_path(&song_path).context("Failed to read FLAC tags")?;
         let comments = tag.vorbis_comments_mut();
         comments.set_title(vec![song.title.clone()]);
         comments.set_artist(vec!["塞壬唱片-MSR".to_string()]);
@@ -263,10 +263,10 @@ async fn download_one_music(app: &AppHandle, song_id: &str) -> Result<()> {
         comments.set_genre(vec!["Arknights".to_string()]);
         tag.add_picture("image/jpeg", FlacPictureType::CoverFront, cover_data);
         tag.write_to_path(&song_path)
-            .context(format!("写入元数据失败: {}", song.title))?;
+            .context(format!("Failed to write tags: {}", song.title))?;
     } else {
         bail!(
-            "当前版本不支持写入 {} 格式的元数据，请发起 Issues 反馈作者",
+            "This version cannot write tags for {} files. Please report it on GitHub Issues",
             format.to_uppercase()
         );
     }

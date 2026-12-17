@@ -33,7 +33,7 @@ export const useAppStore = create((set, get) => ({
 
     // 先处理本地歌曲数据，如果没有则提前返回
     if (!localSongs || localSongs.length === 0) {
-      set({ status: { type: "default", message: "请先点击按钮获取歌曲列表" } })
+      set({ status: { type: "default", message: "Click the button below to load the song list" } })
       return
     }
     set({
@@ -42,16 +42,16 @@ export const useAppStore = create((set, get) => ({
     })
 
     if (!remoteSongs) {
-      set({ status: { type: "error", message: `已加载本地 ${localSongs.length} 首歌曲，但无法获取官网的歌曲信息` } })
+      set({ status: { type: "error", message: `Loaded ${localSongs.length} saved songs, but could not reach the Siren website` } })
     } else if (remoteSongs.length !== localSongs.length) {
       set({
         status: {
           type: "warning",
-          message: `已加载本地 ${localSongs.length} 首歌曲，但官网有 ${remoteSongs.length} 首歌曲。请先更新歌曲列表`,
+          message: `Loaded ${localSongs.length} saved songs, but the website has ${remoteSongs.length}. Click Refresh song list first`,
         },
       })
     } else {
-      set({ status: { type: "default", message: `已加载本地 ${localSongs.length} 首歌曲` } })
+      set({ status: { type: "default", message: `Loaded ${localSongs.length} saved songs` } })
     }
   },
 
@@ -59,17 +59,17 @@ export const useAppStore = create((set, get) => ({
   refreshSongList: async () => {
     set({
       loading: true,
-      status: { type: "default", message: "正在更新歌曲列表" },
+      status: { type: "default", message: "Refreshing song list..." },
     })
     try {
       const result = await invoke("refresh_music_list")
       set({
         songList: result,
         years: extractYears(result),
-        status: { type: "default", message: `更新完成，已保存 ${result.length} 首歌曲信息` },
+        status: { type: "default", message: `Refresh complete: ${result.length} songs saved` },
       })
     } catch (error) {
-      set({ status: { type: "error", message: `更新失败: ${error}` } })
+      set({ status: { type: "error", message: `Refresh failed: ${error}` } })
     } finally {
       set({ loading: false })
     }
@@ -107,7 +107,7 @@ export const useAppStore = create((set, get) => ({
         set({
           status: {
             type: "default",
-            message: isSingle ? `下载中: ${song_title}` : `下载中 (${current}/${total}): ${song_title}`,
+            message: isSingle ? `Downloading: ${song_title}` : `Downloading (${current}/${total}): ${song_title}`,
           },
         })
       }
@@ -128,18 +128,18 @@ export const useAppStore = create((set, get) => ({
         : await invoke("download_music", { songIds: targetIds })
 
       if (successCount === 0 && failCount === 0) {
-        set({ status: { type: "default", message: "没有需要下载的歌曲" } })
+        set({ status: { type: "default", message: "No songs need downloading" } })
       } else if (isSingle && failCount === 0) {
-        set({ status: { type: "default", message: `下载完成: ${primaryTitle}` } })
+        set({ status: { type: "default", message: `Download complete: ${primaryTitle}` } })
       } else if (failCount === 0) {
-        set({ status: { type: "default", message: `下载完成，共 ${successCount} 首歌曲` } })
+        set({ status: { type: "default", message: `Download complete: ${successCount} songs` } })
       } else {
-        set({ status: { type: "warning", message: `下载完成: ${successCount} 首成功，${failCount} 首失败` } })
+        set({ status: { type: "warning", message: `Download finished: ${successCount} succeeded, ${failCount} failed` } })
       }
 
       return { successCount, failCount, successSongIds }
     } catch (error) {
-      set({ status: { type: "error", message: `下载失败: ${error}` } })
+      set({ status: { type: "error", message: `Download failed: ${error}` } })
       return null
     } finally {
       unlisten()

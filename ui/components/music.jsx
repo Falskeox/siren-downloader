@@ -52,7 +52,7 @@ export function MusicItem({ song, showCover, selected, onSelect }) {
       <span className="flex-1 flex flex-col gap-1 min-w-0">
         <span className="text-base font-semibold">{song.title}</span>
         <span className="flex items-center gap-3 text-secondary">
-          {song.instrumental && <span className="text-amber-400">伴奏</span>}
+          {song.instrumental && <span className="text-amber-400">Instrumental</span>}
           {song.instrumental && <span className="w-px h-3 bg-secondary rotate-16" />}
           <span>{song.publish}</span>
           <span className="w-px h-3 bg-secondary rotate-16" />
@@ -74,12 +74,12 @@ export function MusicItem({ song, showCover, selected, onSelect }) {
       <DropdownMenu
         items={[
           {
-            label: song.download ? "重新下载歌曲" : "下载歌曲",
+            label: song.download ? "Re-download song" : "Download song",
             disabled: loading || isDownloading,
             onClick: () => downloadSongs([song]),
           },
           {
-            label: song.download ? "标为未下载" : "标为已下载",
+            label: song.download ? "Mark as not downloaded" : "Mark as downloaded",
             onClick: () => handleSetDownloadStatus(!song.download),
           },
         ]}

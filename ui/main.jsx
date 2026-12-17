@@ -45,9 +45,9 @@ function App() {
   return (
     <AppWindow>
       <Nav>
-        <NavButton path="/" title="首页" />
-        <NavButton path="/settings" title="设置" />
-        <NavButton path="/about" title="关于" />
+        <NavButton path="/" title="Home" />
+        <NavButton path="/settings" title="Settings" />
+        <NavButton path="/about" title="About" />
       </Nav>
       <MainContent>
         <Routes>

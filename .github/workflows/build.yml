@@ -29,7 +29,7 @@ jobs:
             target: x86_64-pc-windows-msvc
             args: --no-bundle
             artifact: siren-downloader_${{ github.ref_name }}_windows_x64.zip
-            exeName: 塞壬唱片下载器.exe
+            exeName: Siren Downloader.exe
 
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "塞壬唱片下载器",
+  "productName": "Siren Downloader",
   "version": "../package.json",
   "identifier": "com.nuthx.siren-downloader",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "塞壬唱片下载器",
+        "title": "Siren Downloader",
         "theme": "Dark",
         "width": 1200,
         "height": 760,

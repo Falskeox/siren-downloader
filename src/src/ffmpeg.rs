@@ -34,14 +34,14 @@ fn find_ffmpeg_in_paths(paths: Option<std::ffi::OsString>) -> Option<PathBuf> {
 // 获取 FFmpeg 路径
 pub fn get_ffmpeg_path(app: &AppHandle) -> Result<String> {
     if cfg!(target_os = "windows") {
-        let config_dir = app.path().app_data_dir().context("无法访问应用目录")?;
+        let config_dir = app.path().app_data_dir().context("Cannot access app folder")?;
         let ffmpeg_path = config_dir.join("bin").join("ffmpeg.exe");
         if ffmpeg_path.is_file() {
             Ok(ffmpeg_path.to_string_lossy().to_string())
         } else if let Some(path) = find_ffmpeg_in_paths(env::var_os("PATH")) {
             Ok(path.to_string_lossy().to_string())
         } else {
-            bail!("请先安装 FFmpeg，或通过应用下载 FFmpeg")
+            bail!("FFmpeg is not installed. Install it, or use Download FFmpeg in Settings")
         }
     } else if cfg!(target_os = "macos") {
         if let Some(path) = find_ffmpeg_in_paths(env::var_os("PATH")) {
@@ -54,7 +54,7 @@ pub fn get_ffmpeg_path(app: &AppHandle) -> Result<String> {
                 return Ok(p.to_string());
             }
         }
-        bail!("请先通过 Homebrew 安装 FFmpeg: brew install ffmpeg");
+        bail!("Install FFmpeg with Homebrew first: brew install ffmpeg");
     } else {
         Ok(find_ffmpeg_in_paths(env::var_os("PATH"))
             .map(|path| path.to_string_lossy().to_string())
@@ -70,20 +70,20 @@ pub async fn check_ffmpeg_version(app: &AppHandle, ffmpeg_path: &str) -> Result<
         .args(["-version"])
         .output()
         .await
-        .context("FFmpeg 执行失败")?;
+        .context("Failed to run FFmpeg")?;
 
     if !output.status.success() {
         if cfg!(target_os = "macos") {
-            bail!("FFmpeg 未安装，请先通过 Homebrew 安装: brew install ffmpeg");
+            bail!("FFmpeg is not installed. Install it with Homebrew: brew install ffmpeg");
         } else {
-            bail!("FFmpeg 执行失败");
+            bail!("Failed to run FFmpeg");
         }
     }
 
     let version = String::from_utf8_lossy(&output.stdout)
         .lines()
         .next()
-        .unwrap_or("FFmpeg 版本获取失败")
+        .unwrap_or("Could not get FFmpeg version")
         .to_string();
 
     println!("[FFmpeg] {}", version);
@@ -98,9 +98,9 @@ pub async fn download_ffmpeg(
     let bin_dir = app
         .path()
         .app_data_dir()
-        .context("无法访问应用目录")?
+        .context("Cannot access app folder")?
         .join("bin");
-    create_dir_all(&bin_dir).context("创建 bin 目录失败")?;
+    create_dir_all(&bin_dir).context("Failed to create bin folder")?;
 
     let ffmpeg_path = bin_dir.join("ffmpeg.exe");
     let ffmpeg_new_path = bin_dir.join("ffmpeg_new.exe");
@@ -110,9 +110,9 @@ pub async fn download_ffmpeg(
     println!("[FFmpeg] 开始下载 FFmpeg");
     let mut response = get("https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z")
         .await
-        .context("下载 FFmpeg 失败")?
+        .context("Failed to download FFmpeg")?
         .error_for_status()
-        .context("下载 FFmpeg 失败")?;
+        .context("Failed to download FFmpeg")?;
     let mut progress = DownloadProgress {
         stage: "downloading",
         downloaded: 0,
@@ -122,39 +122,39 @@ pub async fn download_ffmpeg(
     let _ = on_progress.send(progress.clone());
     let mut temp_file = tokio::fs::File::create(&temp_7z_path)
         .await
-        .context("创建临时文件失败")?;
+        .context("Failed to create temp file")?;
     let mut last_update = Instant::now();
-    while let Some(chunk) = response.chunk().await.context("读取下载数据失败")? {
+    while let Some(chunk) = response.chunk().await.context("Download interrupted")? {
         temp_file
             .write_all(&chunk)
             .await
-            .context("写入临时文件失败")?;
+            .context("Failed to write temp file")?;
         progress.downloaded += chunk.len() as u64;
         if last_update.elapsed() >= Duration::from_millis(100) {
             let _ = on_progress.send(progress.clone());
             last_update = Instant::now();
         }
     }
-    temp_file.flush().await.context("写入临时文件失败")?;
+    temp_file.flush().await.context("Failed to write temp file")?;
     drop(temp_file);
 
     // 从临时文件解压出 ffmpeg.exe
     println!("[FFmpeg] 开始解压 FFmpeg");
     progress.stage = "extracting";
     let _ = on_progress.send(progress);
-    let temp_file = File::open(&temp_7z_path).context("打开临时文件失败")?;
+    let temp_file = File::open(&temp_7z_path).context("Failed to open temp file")?;
     sevenz_rust::decompress_with_extract_fn(temp_file, &bin_dir, |entry, reader, _| {
         if entry.name().ends_with("ffmpeg.exe") {
             copy(reader, &mut File::create(&ffmpeg_new_path)?)?;
         }
         Ok(false)
     })
-    .context("解压 FFmpeg 失败")?;
+    .context("Failed to extract FFmpeg")?;
 
     // 清理临时文件并替换旧版本
     remove_file(&temp_7z_path).ok();
     remove_file(&ffmpeg_path).ok();
-    rename(&ffmpeg_new_path, &ffmpeg_path).context("重命名新文件失败")?;
+    rename(&ffmpeg_new_path, &ffmpeg_path).context("Failed to rename file")?;
 
     println!("[FFmpeg] FFmpeg 下载成功");
     Ok(())
@@ -162,14 +162,14 @@ pub async fn download_ffmpeg(
 
 // 删除 FFmpeg
 pub async fn delete_ffmpeg(app: &AppHandle) -> Result<()> {
-    let config_dir = app.path().app_data_dir().context("无法访问应用目录")?;
+    let config_dir = app.path().app_data_dir().context("Cannot access app folder")?;
     let ffmpeg_path = config_dir.join("bin").join("ffmpeg.exe");
 
     if !ffmpeg_path.exists() {
-        bail!("FFmpeg 不存在");
+        bail!("FFmpeg not found");
     }
 
-    remove_file(&ffmpeg_path).context("删除 FFmpeg 失败")?;
+    remove_file(&ffmpeg_path).context("Failed to delete FFmpeg")?;
     println!("[FFmpeg] FFmpeg 已删除");
     Ok(())
 }

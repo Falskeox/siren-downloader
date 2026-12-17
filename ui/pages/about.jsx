@@ -6,8 +6,8 @@ export function AboutPage() {
     <div className="flex-center flex-col gap-16 h-full">
       <div className="flex-center flex-col gap-2">
         <img src="/logo/siren.svg" alt="logo" className="w-54" />
-        <h1 className="text-xl font-bold">明日方舟塞壬唱片下载器</h1>
-        <span className="text-secondary pt-1">版本 {packageJson.version}</span>
+        <h1 className="text-xl font-bold">Arknights Monster Siren Downloader</h1>
+        <span className="text-secondary pt-1">Version {packageJson.version}</span>
       </div>
 
       <button type="button" onClick={() => openUrl("https://github.com/nuthx/siren-downloader")}>
@@ -20,8 +20,8 @@ export function AboutPage() {
       </button>
 
       <div className="flex-center flex-col gap-1 text-xs text-secondary text-center">
-        <p>本工具仅用于学习与技术交流，所有音乐版权均归原作者及相关版权方所有，任何下载内容不得用于商业用途</p>
-        <p>本工具中使用的塞壬唱片及相关 LOGO 均为其合法拥有者的注册商标或版权标识，仅用于标识目的，归相关版权方所有</p>
+        <p>This tool is for learning and technical exchange only. All music copyrights belong to the original authors and rights holders. Downloaded content must not be used commercially.</p>
+        <p>The Monster Siren Records name and logos used in this tool are trademarks or copyrighted marks of their rightful owners, used for identification only.</p>
       </div>
     </div>
   )

@@ -15,7 +15,7 @@ pub async fn fetch_latest_version() -> Result<String> {
 
     let version = response["tag_name"]
         .as_str()
-        .context("获取最新版本失败")?
+        .context("Failed to get latest version")?
         .trim_start_matches('v')
         .to_string();
 
@@ -32,7 +32,7 @@ pub async fn fetch_all_songs() -> Result<Vec<Value>> {
 
     let songs: Vec<Value> = response["data"]["list"]
         .as_array()
-        .context("/api/songs 解析失败")?
+        .context("Failed to parse /api/songs")?
         .iter()
         .rev() // 翻转歌曲顺序，最新的在后面
         .cloned()
@@ -92,7 +92,7 @@ pub async fn fetch_ncm_albums() -> Result<Vec<Value>> {
     let albums = response["hotAlbums"]
         .as_array()
         .cloned()
-        .ok_or_else(|| anyhow!("网易云 API 请求失败"))?;
+        .ok_or_else(|| anyhow!("NetEase API request failed"))?;
 
     println!("[API] 网易云发现 {} 张专辑", albums.len());
     Ok(albums)

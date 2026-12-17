@@ -2,41 +2,41 @@ use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submen
 use tauri::{App, Emitter};
 
 pub fn create_menu(app: &App) -> Result<Menu<tauri::Wry>, Box<dyn std::error::Error>> {
-    let app_menu = SubmenuBuilder::new(app, "塞壬唱片下载器")
-        .item(&MenuItemBuilder::with_id("about", "关于塞壬唱片下载器").build(app)?)
+    let app_menu = SubmenuBuilder::new(app, "Siren Downloader")
+        .item(&MenuItemBuilder::with_id("about", "About Siren Downloader").build(app)?)
         .separator()
         .item(
-            &MenuItemBuilder::with_id("settings", "设置")
+            &MenuItemBuilder::with_id("settings", "Settings")
                 .accelerator("Cmd+,")
                 .build(app)?,
         )
         .separator()
-        .item(&PredefinedMenuItem::hide(app, Some("隐藏塞壬唱片下载器"))?)
-        .item(&PredefinedMenuItem::hide_others(app, Some("隐藏其他"))?)
-        .item(&PredefinedMenuItem::show_all(app, Some("显示全部"))?)
+        .item(&PredefinedMenuItem::hide(app, Some("Hide Siren Downloader"))?)
+        .item(&PredefinedMenuItem::hide_others(app, Some("Hide Others"))?)
+        .item(&PredefinedMenuItem::show_all(app, Some("Show All"))?)
         .separator()
-        .item(&PredefinedMenuItem::quit(app, Some("退出塞壬唱片下载器"))?)
+        .item(&PredefinedMenuItem::quit(app, Some("Quit Siren Downloader"))?)
         .build()?;
 
-    let music_menu = SubmenuBuilder::new(app, "下载")
+    let music_menu = SubmenuBuilder::new(app, "Download")
         .item(
-            &MenuItemBuilder::with_id("refresh", "更新歌曲列表")
+            &MenuItemBuilder::with_id("refresh", "Refresh Song List")
                 .accelerator("Cmd+R")
                 .build(app)?,
         )
         .separator()
-        .item(&MenuItemBuilder::with_id("download_all", "下载所有歌曲").build(app)?)
+        .item(&MenuItemBuilder::with_id("download_all", "Download All Songs").build(app)?)
         .build()?;
 
-    let view_menu = SubmenuBuilder::new(app, "显示")
-        .item(&PredefinedMenuItem::fullscreen(app, Some("进入全屏幕"))?)
+    let view_menu = SubmenuBuilder::new(app, "View")
+        .item(&PredefinedMenuItem::fullscreen(app, Some("Enter Full Screen"))?)
         .build()?;
 
-    let window_menu = SubmenuBuilder::new(app, "窗口")
-        .item(&PredefinedMenuItem::minimize(app, Some("最小化"))?)
-        .item(&PredefinedMenuItem::maximize(app, Some("最大化"))?)
+    let window_menu = SubmenuBuilder::new(app, "Window")
+        .item(&PredefinedMenuItem::minimize(app, Some("Minimize"))?)
+        .item(&PredefinedMenuItem::maximize(app, Some("Zoom"))?)
         .separator()
-        .item(&PredefinedMenuItem::close_window(app, Some("关闭窗口"))?)
+        .item(&PredefinedMenuItem::close_window(app, Some("Close Window"))?)
         .build()?;
 
     let menu = MenuBuilder::new(app)

@@ -17,7 +17,7 @@ pub async fn get_cover_path(app: &AppHandle, album_id: &str, cover_url: &str) ->
     let cover_dir = app
         .path()
         .app_data_dir()
-        .context("无法访问应用目录")?
+        .context("Cannot access app folder")?
         .join("covers");
     let cover_path = cover_dir.join(format!("{}.jpg", album_id));
 
@@ -58,20 +58,20 @@ pub async fn get_cover_path(app: &AppHandle, album_id: &str, cover_url: &str) ->
         // 创建封面目录
         fs::create_dir_all(&cover_dir)
             .await
-            .context("无法创建封面目录")?;
+            .context("Cannot create cover folder")?;
 
         // 下载封面
         let bytes = get(cover_url)
             .await
-            .context("下载封面失败")?
+            .context("Failed to download cover")?
             .bytes()
             .await
-            .context("解析封面失败")?;
+            .context("Failed to read cover")?;
 
         // 保存到本地
         fs::write(&cover_path, &bytes)
             .await
-            .context("保存封面失败")?;
+            .context("Failed to save cover")?;
 
         println!("[Cover] 封面已保存: {}", album_id);
         Ok(cover_path.clone())

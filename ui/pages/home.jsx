@@ -96,16 +96,16 @@ export function HomePage() {
       }
 
       if (songs.length === 0) {
-        return await message("当前没有需要下载的歌曲。", { title: "下载歌曲", okLabel: "确定" })
+        return await message("There are no songs to download right now.", { title: "Download songs", okLabel: "OK" })
       }
 
       if (
         (!targets || songs.length > 1) &&
-        !(await confirm(`本次将下载 ${songs.length} 首歌曲，确定继续吗？`, {
-          title: "下载歌曲",
+        !(await confirm(`This will download ${songs.length} songs. Continue?`, {
+          title: "Download songs",
           kind: "warning",
-          okLabel: "确认下载",
-          cancelLabel: "取消",
+          okLabel: "Download",
+          cancelLabel: "Cancel",
         }))
       )
         return
@@ -125,10 +125,10 @@ export function HomePage() {
   if (!songList) {
     return (
       <div className="flex-center flex-col gap-2 h-full">
-        <h2 className="text-2xl">暂无数据</h2>
+        <h2 className="text-2xl">No data yet</h2>
         <span className="text-secondary pb-6">{status?.message}</span>
         <Button onClick={refreshSongList} disabled={loading}>
-          获取歌曲列表
+          Get song list
         </Button>
       </div>
     )
@@ -138,15 +138,15 @@ export function HomePage() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="flex-center justify-between mx-10 px-6 py-5 border border-t-0 backdrop-blur-2xs">
         <Tab
-          items={[{ value: "all", label: "全部年份" }, ...years.map((year) => ({ value: year, label: year }))]}
+          items={[{ value: "all", label: "All years" }, ...years.map((year) => ({ value: year, label: year }))]}
           value={selectedYear}
           onChange={setSelectedYear}
         />
         <Tab
           items={[
-            { value: "all", label: "全部歌曲" },
-            { value: "pending", label: "待下载" },
-            { value: "downloaded", label: "已下载" },
+            { value: "all", label: "All songs" },
+            { value: "pending", label: "Not downloaded" },
+            { value: "downloaded", label: "Downloaded" },
           ]}
           value={selectedFilter}
           onChange={setSelectedFilter}
@@ -184,20 +184,20 @@ export function HomePage() {
             onClick={() => openUrl("https://github.com/nuthx/siren-downloader/releases/latest")}
             className="text-amber-400 border-amber-400/80 hover:text-amber-400/70 hover:border-amber-400/50"
           >
-            发现新版本
+            New version available
           </Button>
         )}
         <Button onClick={refreshSongList} disabled={loading}>
-          更新歌曲列表
+          Refresh song list
         </Button>
         <Button
           onClick={() => handleDownload(selectedSongs)}
           disabled={loading || isDownloading || isConfirmingDownload || selectedSongIds.length === 0}
         >
-          下载所选歌曲{selectedSongIds.length > 0 && ` (${selectedSongIds.length})`}
+          Download selected{selectedSongIds.length > 0 && ` (${selectedSongIds.length})`}
         </Button>
         <Button onClick={() => handleDownload()} disabled={loading || isDownloading || isConfirmingDownload}>
-          下载所有歌曲
+          Download all
         </Button>
       </div>
     </div>
